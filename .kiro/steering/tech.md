@@ -27,7 +27,7 @@ inclusion: auto
 ## Authentication
 
 - OIDC federation for GitHub Actions CI/CD via user-assigned managed identity (no secrets, no extractable credentials)
-- Managed identity created by bootstrap module (`bootstrap/` + `modules/bootstrap/`)
+- Managed identity created by bootstrap module (`bootstrap/` using [`terraform-azurerm-workload-identity`](https://github.com/patrickthor/terraform-azurerm-workload-identity))
 - Microsoft Graph application permissions assigned via companion script:
   - `EntitlementManagement.ReadWrite.All`
   - `AccessReview.ReadWrite.All`

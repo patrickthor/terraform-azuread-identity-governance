@@ -22,25 +22,12 @@ One-time setup for the CI/CD managed identity. Uses local state by design.
 
 ```
 bootstrap/
-  main.tf                        # Calls modules/bootstrap
+  main.tf                        # Calls terraform-azurerm-workload-identity module
   variables.tf                   # Bootstrap-specific variables
   outputs.tf                     # Client ID, principal ID, tenant ID
   versions.tf                    # No backend (local state)
   terraform.tfvars.example       # Variable template
   grant-graph-permissions.sh     # Companion script for Graph permission grants
-```
-
-## Reusable Bootstrap Module
-
-Lightweight module that creates a managed identity + federated credential. Can be reused by other workload modules.
-
-```
-modules/bootstrap/
-  main.tf                        # Managed identity, federated credential, optional RBAC
-  variables.tf                   # Identity name, RG, GitHub org/repo
-  outputs.tf                     # Client ID, principal ID, tenant ID
-  versions.tf                    # Required providers (azurerm)
-  README.md                      # Usage documentation
 ```
 
 ## Consumable Module

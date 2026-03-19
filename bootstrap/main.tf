@@ -13,7 +13,7 @@
 # ==============================================================================
 
 module "bootstrap" {
-  source = "../modules/bootstrap"
+  source = "github.com/patrickthor/terraform-azurerm-workload-identity?ref=main"
 
   identity_name        = var.identity_name
   resource_group_name  = var.resource_group_name

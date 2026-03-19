@@ -149,8 +149,7 @@ Everything below is for developing, operating, and maintaining this repository.
 │   ├── versions.tf                  # Required providers
 │   ├── README.md                    # Module documentation
 │   └── modules/resource-types/      # Internal sub-modules (one per resource type)
-├── modules/bootstrap/               # Reusable bootstrap module (managed identity + federated credential)
-├── bootstrap/                       # Identity governance bootstrap (uses modules/bootstrap)
+├── bootstrap/                       # Identity governance bootstrap (uses terraform-azurerm-workload-identity)
 ├── examples/complete/               # Full usage example with all resource types
 ├── examples/small-enterprise/       # Realistic small org example
 ├── examples/github-consumption/     # GitHub Actions consumption example with deploy workflow

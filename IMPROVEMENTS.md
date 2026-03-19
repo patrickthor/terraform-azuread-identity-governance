@@ -50,7 +50,7 @@ Verified against HashiCorp module structure best practices and Microsoft Graph A
 - All GitHub Actions pinned to commit SHAs
 - Dependabot configured for automatic GitHub Actions SHA update PRs
 - Migrated from app registration to user-assigned managed identity (Microsoft recommended best practice)
-- Bootstrap module (`modules/bootstrap/`) for managed identity + federated credential provisioning
+- Bootstrap module ([`terraform-azurerm-workload-identity`](https://github.com/patrickthor/terraform-azurerm-workload-identity)) for managed identity + federated credential provisioning
 - Companion script for Graph permission grants (separated from Terraform — requires Entra admin)
 
 ### State Management
