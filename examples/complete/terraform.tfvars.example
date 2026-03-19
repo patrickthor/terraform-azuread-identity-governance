@@ -1,0 +1,159 @@
+# ============================================================
+# Identity Governance Topology
+# Relationship chain: catalogs -> access_packages -> security_groups.package_links
+# Then optional layers: assignment_policies, PAM schedules, directory roles, access reviews
+# ============================================================
+
+# --- 1) Catalogs (top-level containers for access packages) ---
+catalogs = {
+  corp = {
+    display_name = "Corporate Catalog"
+    description  = "Corporate apps and groups"
+  }
+}
+
+# --- 2) Access Packages (each package references catalogs.<catalog_key>) ---
+access_packages = {
+  finance_read = {
+    catalog_key  = "corp"
+    display_name = "Finance Read Access"
+    description  = "Read-only access for Finance systems"
+  }
+  hr_admin = {
+    catalog_key  = "corp"
+    display_name = "HR Admin Access"
+    description  = "Admin access for HR systems"
+    hidden       = true
+  }
+}
+
+# --- 3) Assignment Policies (key must match access_packages key) ---
+# Relation: assignment_policies.<package_key> -> access_packages.<package_key>
+assignment_policies = {
+  finance_read = {
+    display_name         = "Finance Read - Standard Policy"
+    description          = "Default assignment policy for Finance Read"
+    duration_in_days     = 180
+    requests_accepted    = true
+    requestor_scope_type = "AllExistingDirectoryMemberUsers"
+    approver_user_principal_names = [
+      "approver1@contoso.com",
+      "approver2@contoso.com"
+    ]
+  }
+}
+
+# --- 4) Security Groups and Package Links ---
+# Relation: security_groups.*.package_links[].access_package_key -> access_packages key
+# This drives catalog and package association resources.
+security_groups = {
+  finance_users = {
+    display_name       = "Finance Users"
+    description        = "Security group for finance package membership"
+    assignable_to_role = true
+    package_links = [
+      {
+        access_package_key = "finance_read"
+        access_type        = "Member"
+      }
+    ]
+  }
+  finance_pam_principals = {
+    display_name = "Finance PAM Principals"
+    description  = "Security group used as principal for PAM schedules"
+  }
+}
+
+# --- 5) PAM Eligibility Schedules (optional) ---
+# Relation:
+# - group_key -> target group in security_groups
+# - principal_group_key -> principal group in security_groups
+# - access_package_key must be linked from group_key via package_links
+pam_eligibility_schedules = {
+  finance_users_owner_eligibility = {
+    group_key            = "finance_users"
+    access_package_key   = "finance_read"
+    principal_group_key  = "finance_pam_principals"
+    assignment_type      = "owner"
+    duration             = "P30D"
+    permanent_assignment = false
+    justification        = "Eligible owner access for finance operations"
+  }
+}
+
+# --- 6) PAM Active Assignment Schedules (optional) ---
+# Same key relationships as pam_eligibility_schedules.
+pam_assignment_schedules = {
+  finance_users_member_assignment = {
+    group_key            = "finance_users"
+    access_package_key   = "finance_read"
+    principal_group_key  = "finance_pam_principals"
+    assignment_type      = "owner"
+    duration             = "P7D"
+    permanent_assignment = false
+    justification        = "Temporary active owner assignment through security-group principal"
+  }
+}
+
+# Sample PIM role assignment blueprints tied to finance_read.
+# These are examples only; the current module provisions PAM schedules for groups,
+# not Entra role PIM or Azure resource PIM role assignments.
+#
+# microsoft_entra_role_pam_assignments = {
+#   finance_entra_reader_sample = {
+#     access_package_key             = "finance_read"
+#     principal_user_principal_name  = "approver1@contoso.com"
+#     role_display_name              = "Global Reader"
+#     assignment_kind                = "eligible"
+#     duration                       = "PT4H"
+#     justification                  = "Sample: Entra role eligibility via finance access package workflow"
+#   }
+# }
+#
+
+# --- 7) Entra Directory Role Assignments (optional) ---
+# Relation: principal_group_key -> security_groups key
+azuread_directory_role_assignments = {
+  finance_global_reader = {
+    principal_group_key           = "finance_users"
+    role_display_name             = "Global Reader"
+    directory_scope_id            = "/"
+  }
+}
+
+# --- 7b) Azure RBAC Role Assignments (optional) ---
+# Relation: principal_group_key -> security_groups key
+# Use management group, subscription, resource group, or resource scope IDs.
+azurerm_role_assignments = {
+  finance_root_mg_reader = {
+    principal_group_key  = "finance_users"
+    role_definition_name = "Reader"
+    scope                = "/providers/Microsoft.Management/managementGroups/<root-management-group-id>"
+  }
+}
+
+# --- 8) Access Reviews ---
+# Relation: access_reviews.*.access_package_key -> access_packages key
+# Default reviewers use the package approver group: <access_package_key>_approvers.
+# Optional overrides:
+# - reviewer_group_keys: custom security group keys in security_groups
+# - reviewer_user_principal_names: additional explicit reviewer users by UPN
+access_reviews = {
+  finance_quarterly = {
+    access_package_key         = "finance_read"
+    display_name               = "Finance Read Quarterly Review"
+    description_for_admins     = "Quarterly attestation for Finance Read package"
+    description_for_reviewers  = "Validate whether access is still required"
+    instance_duration_in_days  = 14
+    recurrence_pattern_type    = "absoluteMonthly"
+    recurrence_interval        = 3
+    recurrence_range_type      = "noEnd"
+    recurrence_start_date      = "2026-03-01"
+
+    settings = {
+      auto_apply_decisions_enabled = false
+      default_decision_enabled     = false
+      default_decision             = "None"
+    }
+  }
+}

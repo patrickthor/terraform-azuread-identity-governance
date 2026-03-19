@@ -1,0 +1,14 @@
+# Identity governance bootstrap — fill in and copy to terraform.tfvars
+
+identity_name       = "id-idgov-poc-bvt"
+resource_group_name = "rg-runner-poc-bvt"   # reuse runners RG, or create a new one
+location            = "westeurope"
+create_resource_group = false                # set true if RG doesn't exist yet
+
+github_org    = "your-org"
+github_repo   = "your-repo"
+github_branch = "main"
+
+# Resource ID of the state storage account (for tfstate read/write access).
+# Find it with: az storage account show --name strunnerpocbvt --query id -o tsv
+state_storage_account_id = "/subscriptions/<sub-id>/resourceGroups/<rg>/providers/Microsoft.Storage/storageAccounts/<sa-name>"

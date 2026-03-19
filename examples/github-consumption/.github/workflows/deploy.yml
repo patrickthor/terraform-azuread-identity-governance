@@ -1,0 +1,158 @@
+# ==============================================================================
+# Deploy — Identity Governance
+#
+# Triggered on push to main or manually via workflow_dispatch.
+# Runs on self-hosted runners with OIDC auth to Azure.
+#
+# Required GitHub configuration (Settings → Secrets and variables):
+#
+#   Secrets:
+#     AZURE_CLIENT_ID_IDGOV — Identity governance service principal client ID
+#     AZURE_TENANT_ID       — Azure AD tenant ID (shared with runners)
+#
+#   Variables — backend config (hybrid: explicit or derived from naming convention):
+#
+#     Explicit (standalone repos):
+#       STATE_RESOURCE_GROUP       — e.g. rg-runner-poc-bvt
+#       STATE_STORAGE_ACCOUNT_NAME — e.g. strunnerpocbvt
+#       STATE_CONTAINER_NAME       — e.g. tfstate (default: tfstate)
+#       IDGOV_STATE_KEY            — e.g. identity-governance.tfstate (default)
+#
+#     Naming convention fallback (shared repos with github-runners):
+#       WORKLOAD                   — e.g. runner
+#       ENVIRONMENT                — e.g. poc
+#       INSTANCE                   — e.g. bvt
+#       (derives: rg-{w}-{e}-{i} and st{w}{e}{i} when explicit vars are unset)
+# ==============================================================================
+
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  id-token: write
+  contents: read
+
+jobs:
+  plan:
+    name: Terraform Plan
+    runs-on: self-hosted
+
+    env:
+      ARM_USE_OIDC:  true
+      ARM_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID_IDGOV }}
+      ARM_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+
+      - name: Azure login (OIDC)
+        uses: azure/login@eec3c95657c1536435858eda1f3ff5437fee8474 # v2.3.0
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID_IDGOV }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@b9cd54a3c349d3f38e8881555d616ced269862dd # v3.1.2
+        with:
+          terraform_version: "~> 1.9"
+          terraform_wrapper: false
+
+      - name: Generate backend.hcl
+        env:
+          STATE_RG:      ${{ vars.STATE_RESOURCE_GROUP || '' }}
+          STATE_SA:      ${{ vars.STATE_STORAGE_ACCOUNT_NAME || '' }}
+          STATE_CONT:    ${{ vars.STATE_CONTAINER_NAME || 'tfstate' }}
+          STATE_KEY:     ${{ vars.IDGOV_STATE_KEY || 'identity-governance.tfstate' }}
+          WORKLOAD:      ${{ vars.WORKLOAD || '' }}
+          ENVIRONMENT:   ${{ vars.ENVIRONMENT || '' }}
+          INSTANCE:      ${{ vars.INSTANCE || '' }}
+        run: |
+          RG_NAME="${STATE_RG:-rg-${WORKLOAD}-${ENVIRONMENT}-${INSTANCE}}"
+          SA_NAME="${STATE_SA:-st${WORKLOAD}${ENVIRONMENT}${INSTANCE}}"
+          cat > backend.hcl <<EOF
+          resource_group_name  = "$RG_NAME"
+          storage_account_name = "$SA_NAME"
+          container_name       = "$STATE_CONT"
+          key                  = "$STATE_KEY"
+          use_azuread_auth     = true
+          EOF
+
+      - name: Terraform init
+        run: terraform init -input=false -backend-config=backend.hcl
+
+      - name: Terraform validate
+        run: terraform validate
+
+      - name: Terraform plan
+        run: terraform plan -var-file=terraform.tfvars -out=tfplan -input=false
+
+      - name: Upload plan artifact
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: tfplan
+          path: tfplan
+          retention-days: 1
+
+  apply:
+    name: Terraform Apply
+    needs: plan
+    runs-on: self-hosted
+    if: github.ref == 'refs/heads/main'
+    environment: production
+
+    env:
+      ARM_USE_OIDC:  true
+      ARM_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID_IDGOV }}
+      ARM_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+
+      - name: Azure login (OIDC)
+        uses: azure/login@eec3c95657c1536435858eda1f3ff5437fee8474 # v2.3.0
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID_IDGOV }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@b9cd54a3c349d3f38e8881555d616ced269862dd # v3.1.2
+        with:
+          terraform_version: "~> 1.9"
+          terraform_wrapper: false
+
+      - name: Generate backend.hcl
+        env:
+          STATE_RG:      ${{ vars.STATE_RESOURCE_GROUP || '' }}
+          STATE_SA:      ${{ vars.STATE_STORAGE_ACCOUNT_NAME || '' }}
+          STATE_CONT:    ${{ vars.STATE_CONTAINER_NAME || 'tfstate' }}
+          STATE_KEY:     ${{ vars.IDGOV_STATE_KEY || 'identity-governance.tfstate' }}
+          WORKLOAD:      ${{ vars.WORKLOAD || '' }}
+          ENVIRONMENT:   ${{ vars.ENVIRONMENT || '' }}
+          INSTANCE:      ${{ vars.INSTANCE || '' }}
+        run: |
+          RG_NAME="${STATE_RG:-rg-${WORKLOAD}-${ENVIRONMENT}-${INSTANCE}}"
+          SA_NAME="${STATE_SA:-st${WORKLOAD}${ENVIRONMENT}${INSTANCE}}"
+          cat > backend.hcl <<EOF
+          resource_group_name  = "$RG_NAME"
+          storage_account_name = "$SA_NAME"
+          container_name       = "$STATE_CONT"
+          key                  = "$STATE_KEY"
+          use_azuread_auth     = true
+          EOF
+
+      - name: Terraform init
+        run: terraform init -input=false -backend-config=backend.hcl
+
+      - name: Download plan artifact
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: tfplan
+
+      - name: Terraform apply
+        run: terraform apply -auto-approve -input=false tfplan
