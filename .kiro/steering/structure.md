@@ -92,7 +92,7 @@ examples/github-consumption/     # GitHub Actions consumption example with deplo
 ### Module Consumption
 
 - Root module is for this repo's own CI/CD only
-- External consumers use: `source = "github.com/<org>/terraform-azuread-identity-governance//modules/identity-governance?ref=v1.0.0"`
+- External consumers use: `source = "github.com/patrickthor/terraform-azuread-identity-governance//modules/identity-governance?ref=v1.0.0"`
 - All variables default to `{}` — consumers pass only what they need
 
 ### State Management

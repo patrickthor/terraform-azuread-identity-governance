@@ -6,7 +6,7 @@ Terraform module that provisions Microsoft Entra ID identity governance resource
 
 ```hcl
 module "identity_governance" {
-  source = "github.com/<org>/terraform-azuread-identity-governance//modules/identity-governance?ref=v1.0.0"
+  source = "github.com/patrickthor/terraform-azuread-identity-governance//modules/identity-governance?ref=v1.0.0"
 
   catalogs = {
     corp = {

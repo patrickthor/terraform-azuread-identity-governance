@@ -3,7 +3,7 @@
 #
 # This file is used by the deploy workflow. External consumers should reference
 # the module directly:
-#   source = "github.com/<org>/terraform-azuread-identity-governance//modules/identity-governance?ref=v1.0.0"
+#   source = "github.com/patrickthor/terraform-azuread-identity-governance//modules/identity-governance?ref=v1.0.0"
 # ==============================================================================
 
 module "identity_governance" {

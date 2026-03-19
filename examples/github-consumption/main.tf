@@ -9,7 +9,7 @@
 
 module "identity_governance" {
   # Pin to a specific tag for stability
-  source = "github.com/<org>/terraform-azuread-identity-governance//modules/identity-governance?ref=v1.0.0"
+  source = "github.com/patrickthor/terraform-azuread-identity-governance//modules/identity-governance?ref=v1.0.0"
 
   catalogs                           = var.catalogs
   access_packages                    = var.access_packages

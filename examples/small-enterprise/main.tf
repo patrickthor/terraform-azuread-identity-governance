@@ -6,7 +6,7 @@
 
 module "identity_governance" {
   # For external consumption, use git source:
-  source = "github.com/<org>/terraform-azuread-identity-governance//modules/identity-governance?ref=v1.0.0"
+  source = "github.com/patrickthor/terraform-azuread-identity-governance//modules/identity-governance?ref=v1.0.0"
 
   catalogs                           = var.catalogs
   access_packages                    = var.access_packages
